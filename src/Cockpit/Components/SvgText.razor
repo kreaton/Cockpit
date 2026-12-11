@@ -1,0 +1,7 @@
+@* Razor treats <text> inside @for/@foreach blocks as its own text-block tag, so loops use this wrapper. *@
+<text @attributes="Attributes">@ChildContent</text>
+
+@code {
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Attributes { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,44 @@
+<svg viewBox="-100 -100 200 200" class="instrument @(Value.HasValue ? "" : "nodata")" role="img" aria-label="Altimeter">
+    <circle r="99" class="bezel" />
+    <circle r="94" class="face" />
+
+    @for (var i = 0; i < 50; i++)
+    {
+        var major = i % 5 == 0;
+        <line x1="0" y1="-90" x2="0" y2="@N(major ? -78 : -84)" transform="rotate(@N(i * 7.2))"
+              class="@(major ? "tick major" : "tick")" />
+    }
+
+    @for (var i = 0; i < 10; i++)
+    {
+        var n = i; // copy: RenderFragments run after the loop, so never capture the loop variable
+        <SvgText x="@N(66 * Math.Sin(n * 36 * Math.PI / 180))" y="@N(-66 * Math.Cos(n * 36 * Math.PI / 180))"
+                 class="gauge-num" text-anchor="middle">@n</SvgText>
+    }
+
+    <text x="0" y="-34" class="gauge-label" text-anchor="middle">ALT @Unit.ToUpperInvariant()</text>
+
+    <g transform="translate(0 34)">
+        <rect x="-36" y="-12" width="72" height="24" rx="4" class="readout-box" />
+        <text x="0" y="1" class="readout-text" text-anchor="middle">@(Value.HasValue ? I(Value.Value, "#,##0") : "-----")</text>
+    </g>
+
+    <text x="0" y="56" class="gauge-unit" text-anchor="middle">@VsText</text>
+
+    <!-- thousands hand (short) -->
+    <g transform="@ShortTransform" class="needle short"><path d="M0,-48 L5,0 L0,8 L-5,0 Z" /></g>
+    <!-- hundreds hand (long) -->
+    <g transform="@LongTransform" class="needle"><path d="M0,-82 L3,0 L0,10 L-3,0 Z" /></g>
+    <circle r="5" class="hub" />
+</svg>
+
+@code {
+    [Parameter] public double? Value { get; set; }
+    [Parameter] public string Unit { get; set; } = "ft";
+    [Parameter] public string VsText { get; set; } = "";
+
+    static double Mod(double a, double m) => ((a % m) + m) % m;
+
+    string LongTransform => $"rotate({N(Mod(Value ?? 0, 1000) / 1000 * 360)})";
+    string ShortTransform => $"rotate({N(Mod(Value ?? 0, 10000) / 10000 * 360)})";
+}

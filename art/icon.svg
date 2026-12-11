@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Cockpit app icon: an artificial horizon banked a little to the right, inside the maskable safe zone. -->
+  <defs>
+    <clipPath id="dial"><circle cx="512" cy="512" r="340"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="#0b0f14"/>
+  <g clip-path="url(#dial)">
+    <g transform="rotate(-14 512 512) translate(0 30)">
+      <rect x="-200" y="-200" width="1424" height="712" fill="#2f86d6"/>
+      <rect x="-200" y="512" width="1424" height="712" fill="#8b5a2b"/>
+      <line x1="-200" y1="512" x2="1224" y2="512" stroke="#ffffff" stroke-width="14"/>
+      <g stroke="#ffffff" stroke-width="9" stroke-linecap="round">
+        <line x1="452" y1="432" x2="572" y2="432"/>
+        <line x1="412" y1="352" x2="612" y2="352"/>
+        <line x1="452" y1="592" x2="572" y2="592"/>
+        <line x1="412" y1="672" x2="612" y2="672"/>
+      </g>
+    </g>
+  </g>
+  <circle cx="512" cy="512" r="340" fill="none" stroke="#2a3542" stroke-width="34"/>
+  <g fill="none" stroke="#ffb000" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="300,512 430,512 470,560"/>
+    <polyline points="724,512 594,512 554,560"/>
+  </g>
+  <circle cx="512" cy="512" r="18" fill="#ffb000"/>
+</svg>

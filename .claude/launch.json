@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "Cockpit",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/Cockpit", "--launch-profile", "http", "--no-launch-browser"],
+      "port": 64836
+    }
+  ]
+}

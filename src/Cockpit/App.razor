@@ -1,0 +1,148 @@
+@implements IDisposable
+@inject SensorHub Hub
+@inject NavigationManager Nav
+
+<div class="cockpit">
+
+    <header class="topbar">
+        <span class="chip @Cls(Hub.HasAttitude)">MOTION</span>
+        <span class="chip @Cls(Hub.HasFix)">GPS@(Hub.AccuracyM is double acc ? $" ±{I(acc)} m" : "")</span>
+        <span class="spacer"></span>
+        <button class="btn" @onclick="ToggleUnits">@(_units == UnitSystem.Aviation ? "KT · FT" : "KM/H · M")</button>
+        <button class="btn @(Hub.Demo ? "on" : "")" @onclick="ToggleDemo">@(Hub.Demo ? "Stop demo" : "Demo")</button>
+    </header>
+
+    @if (Hub.Message is { } msg)
+    {
+        <div class="banner">@msg</div>
+    }
+    @if (Hub.Active && Hub.Started && !Hub.Demo && Hub.HasAttitude && !Hub.HeadingCalibrated)
+    {
+        <div class="banner info">Compass calibrating: lay the phone flat for a moment. Showing the iOS compass value until then.</div>
+    }
+
+    <main class="panel">
+        <section class="cell adi">
+            <AttitudeIndicator Pitch="Hub.Pitch" Roll="Hub.Roll" HasData="Hub.HasAttitude" />
+            <div class="sub">
+                <span>PITCH <b>@Signed(Hub.Pitch)°</b></span>
+                <span>ROLL <b>@Signed(Hub.Roll)°</b></span>
+            </div>
+        </section>
+
+        <section class="cell spd">
+            <SpeedIndicator Value="SpeedDisplay" Unit="@Units.SpeedUnit(_units)" />
+        </section>
+
+        <section class="cell alt">
+            <AltitudeIndicator Value="AltitudeDisplay" Unit="@Units.AltitudeUnit(_units)" VsText="@VsText" />
+        </section>
+
+        <section class="cell hdg">
+            <HeadingIndicator Heading="Hub.Heading" Track="Hub.TrackDeg" HasData="Hub.HasAttitude"
+                              Calibrated="Hub.HeadingCalibrated" />
+            <div class="sub">
+                <span>TRK <b>@(Hub.TrackDeg is double t ? I(t, "000") + "°" : "---")</b></span>
+            </div>
+        </section>
+
+        <section class="cell loc">
+            <h2>Position</h2>
+            @if (Hub.Latitude is double lat && Hub.Longitude is double lon)
+            {
+                <div class="coord">@Lat(lat)</div>
+                <div class="coord">@Lon(lon)</div>
+                <div class="meta">
+                    @if (Hub.AccuracyM is double a) { <span>±@I(a) m</span> }
+                    @if (Hub.FixTime is DateTimeOffset ft) { <span>@ft.UtcDateTime.ToString("HH:mm:ss") UTC</span> }
+                </div>
+                <a class="maplink" href="@MapUrl(lat, lon)" target="_blank" rel="noopener">Open in Maps</a>
+            }
+            else
+            {
+                <div class="coord dim">waiting for GPS fix…</div>
+            }
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="build">Made with love 💛 <a href="https://github.com/kreaton" target="_blank" rel="noopener" style="color:inherit">(c) 2026 Per Hejndorf, Kreaton</a> – @BuildInfo.Display · <a href="https://github.com/kreaton/Cockpit">GitHub</a> · <a href="https://www.buymeacoffee.com/phejndorf" target="_blank" rel="noopener" style="color:inherit;white-space:nowrap"><img src="bmc-logo.svg" alt="" style="height:1.1em;width:auto;vertical-align:-0.2em;margin-right:0.25em" />Buy me a coffee</a></div>
+    </footer>
+
+    <div class="overlay @(Hub.Active ? "hidden" : "")">
+        <div class="card">
+            <h1>Cockpit</h1>
+            <p>Artificial horizon, compass, speed, altitude and position, driven by your phone's motion sensors and GPS.</p>
+            <button @ref="_startButton" class="start">Start sensors</button>
+            <button class="btn" @onclick="ToggleDemo">Try demo mode</button>
+            @if (_env is { } env)
+            {
+                @if (!env.Secure)
+                {
+                    <p class="warn">This page is not served over HTTPS. Browsers (especially iOS Safari) block motion sensors and GPS on insecure pages.</p>
+                }
+                else if (!env.HasOrientation)
+                {
+                    <p class="warn">No motion sensor API found in this browser.</p>
+                }
+            }
+            <p class="hint">Hold the phone upright like a windshield (back camera facing forward), in portrait or landscape.</p>
+        </div>
+    </div>
+</div>
+
+@code {
+    UnitSystem _units = UnitSystem.Aviation;
+    ElementReference _startButton;
+    EnvInfo? _env;
+    bool _attached;
+
+    double? SpeedDisplay => Hub.SpeedMps is double s ? Units.Speed(s, _units) : null;
+    double? AltitudeDisplay => Hub.AltitudeM is double a ? Units.Altitude(a, _units) : null;
+
+    string VsText => Hub.VerticalSpeedMps is double v
+        ? $"VS {(v >= 0 ? "+" : "-")}{I(Math.Abs(Units.Vertical(v, _units)), _units == UnitSystem.Aviation ? "0" : "0.0")} {Units.VerticalUnit(_units)}"
+        : "VS ---";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Hub.Changed += OnHubChanged;
+        _env = await Hub.GetEnvAsync();
+        // ?demo opens straight into demo mode (shareable link, README banner).
+        if (new Uri(Nav.Uri).Query.Contains("demo", StringComparison.OrdinalIgnoreCase))
+            Hub.StartDemo();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The start button stays in the DOM (just hidden), so one native listener is enough.
+        if (!_attached)
+        {
+            _attached = true;
+            await Hub.AttachStartButtonAsync(_startButton);
+        }
+    }
+
+    void OnHubChanged() => _ = InvokeAsync(StateHasChanged);
+
+    void ToggleUnits() =>
+        _units = _units == UnitSystem.Aviation ? UnitSystem.Metric : UnitSystem.Aviation;
+
+    void ToggleDemo()
+    {
+        if (Hub.Demo) Hub.StopDemo();
+        else Hub.StartDemo();
+    }
+
+    static string Cls(bool ok) => ok ? "ok" : "off";
+
+    static string Signed(double v) => (v >= 0 ? "+" : "-") + I(Math.Abs(v), "0.0");
+
+    static string Lat(double v) => $"{I(Math.Abs(v), "0.00000")}° {(v >= 0 ? "N" : "S")}";
+    static string Lon(double v) => $"{I(Math.Abs(v), "0.00000")}° {(v >= 0 ? "E" : "W")}";
+
+    static string MapUrl(double lat, double lon) =>
+        $"https://maps.apple.com/?ll={I(lat, "0.00000")},{I(lon, "0.00000")}&q=Position";
+
+    public void Dispose() => Hub.Changed -= OnHubChanged;
+}

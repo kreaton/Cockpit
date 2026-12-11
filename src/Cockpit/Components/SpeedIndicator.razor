@@ -1,0 +1,55 @@
+<svg viewBox="-100 -100 200 200" class="instrument @(Value.HasValue ? "" : "nodata")" role="img" aria-label="Speed indicator">
+    <circle r="99" class="bezel" />
+    <circle r="94" class="face" />
+
+    @for (var i = 0; i <= 50; i++)
+    {
+        var major = i % 5 == 0;
+        var ang = Angle(i / 50.0 * Max);
+        <line x1="0" y1="-90" x2="0" y2="@N(major ? -78 : -84)" transform="rotate(@N(ang))"
+              class="@(major ? "tick major" : "tick")" />
+    }
+
+    @for (var i = 0; i <= 10; i += 2)
+    {
+        var val = i / 10.0 * Max; // copy: RenderFragments run after the loop
+        var rad = Angle(val) * Math.PI / 180;
+        <SvgText x="@N(64 * Math.Sin(rad))" y="@N(-64 * Math.Cos(rad))" class="gauge-num"
+                 text-anchor="middle">@I(val)</SvgText>
+    }
+
+    <text x="0" y="-30" class="gauge-label" text-anchor="middle">GROUND SPEED</text>
+
+    <g transform="translate(0 38)">
+        <rect x="-30" y="-12" width="60" height="24" rx="4" class="readout-box" />
+        <text x="0" y="1" class="readout-text" text-anchor="middle">@(Value.HasValue ? I(Value.Value) : "---")</text>
+    </g>
+    <text x="0" y="66" class="gauge-unit" text-anchor="middle">@Unit</text>
+
+    <g transform="@NeedleTransform" class="needle">
+        <path d="M0,-80 L3,0 L0,10 L-3,0 Z" />
+    </g>
+    <circle r="5" class="hub" />
+</svg>
+
+@code {
+    static readonly double[] Ranges = { 10, 20, 50, 100, 200, 500, 1000 };
+    int _rangeIdx = 2;
+
+    [Parameter] public double? Value { get; set; }
+    [Parameter] public string Unit { get; set; } = "kt";
+
+    double Max => Ranges[_rangeIdx];
+
+    protected override void OnParametersSet()
+    {
+        var v = Math.Max(0, Value ?? 0);
+        while (_rangeIdx < Ranges.Length - 1 && v > Ranges[_rangeIdx] * 0.95) _rangeIdx++;
+        while (_rangeIdx > 0 && v < Ranges[_rangeIdx - 1] * 0.6) _rangeIdx--;
+    }
+
+    // 270° sweep from -135° (bottom left) to +135° (bottom right)
+    double Angle(double v) => -135 + 270 * Math.Clamp(v / Max, 0, 1.05);
+
+    string NeedleTransform => $"rotate({N(Angle(Math.Max(0, Value ?? 0)))})";
+}

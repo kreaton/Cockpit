@@ -1,0 +1,67 @@
+<svg viewBox="-100 -100 200 200" class="instrument @(HasData ? "" : "nodata")" role="img" aria-label="Heading indicator">
+    <circle r="99" class="bezel" />
+    <circle r="94" class="face" />
+
+    <g transform="@RoseTransform">
+        @for (var d = 0; d < 360; d += 5)
+        {
+            var major = d % 30 == 0;
+            var mid = d % 10 == 0;
+            var len = major ? 11 : mid ? 7 : 4;
+            <line x1="0" y1="-90" x2="0" y2="@N(-90 + len)" transform="rotate(@d)"
+                  class="@(major ? "tick major" : "tick")" />
+        }
+
+        @for (var d = 0; d < 360; d += 30)
+        {
+            var deg = d; // copy: RenderFragments run after the loop
+            <SvgText x="0" y="-67" transform="@("rotate(" + deg + ")")" class="@(deg % 90 == 0 ? "hdg-label card" : "hdg-label")"
+                     text-anchor="middle">@LabelFor(deg)</SvgText>
+        }
+
+        @if (Track is double trk)
+        {
+            <path d="M0,-91 l-5,-8 h10 z" transform="rotate(@N(trk))" class="trk-bug" />
+        }
+    </g>
+
+    <!-- lubber line -->
+    <path d="M0,-80 l-5,-14 h10 z" class="lubber" />
+
+    <!-- aircraft -->
+    <path class="plane" transform="scale(.78)" d="M0,-26 L4,-8 L28,6 L28,12 L4,6 L3,20 L11,26 L11,30 L0,27 L-11,30 L-11,26 L-3,20 L-4,6 L-28,12 L-28,6 L-4,-8 Z" />
+
+    <!-- digital readout -->
+    <g transform="translate(0 42)">
+        <rect x="-26" y="-10" width="52" height="20" rx="4" class="readout-box" />
+        <text x="0" y="1" class="readout-text" text-anchor="middle">@HeadingText°</text>
+    </g>
+    <text x="0" y="-32" class="gauge-label" text-anchor="middle">@(Calibrated ? "MAG" : "HDG?")</text>
+</svg>
+
+@code {
+    [Parameter] public double Heading { get; set; }
+    [Parameter] public double? Track { get; set; }
+    [Parameter] public bool HasData { get; set; }
+    [Parameter] public bool Calibrated { get; set; } = true;
+
+    string RoseTransform => $"rotate({N(-Heading)})";
+
+    string HeadingText
+    {
+        get
+        {
+            var h = (int)Math.Round(Fmt.Norm360(Heading)) % 360;
+            return h.ToString("000");
+        }
+    }
+
+    static string LabelFor(int deg) => deg switch
+    {
+        0 => "N",
+        90 => "E",
+        180 => "S",
+        270 => "W",
+        _ => (deg / 10).ToString(),
+    };
+}
