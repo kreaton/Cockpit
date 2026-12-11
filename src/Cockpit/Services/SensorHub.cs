@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.JSInterop;
 
 namespace Cockpit.Services;
@@ -69,6 +70,49 @@ public sealed class SensorHub : IDisposable
     {
         _self ??= DotNetObjectReference.Create(this);
         await _js.InvokeVoidAsync("cockpit.attachStart", button, _self);
+    }
+
+    // ---- level (mount) calibration --------------------------------------------
+
+    const string MountKey = "cockpit.mount.v1";
+
+    /// <summary>Whether the horizon has been levelled for the current screen rotation.</summary>
+    public bool Levelled => _estimator.IsLevelled;
+
+    /// <summary>Loads saved mount offsets from localStorage.</summary>
+    public async Task LoadLevelAsync()
+    {
+        try
+        {
+            var json = await _js.InvokeAsync<string?>("localStorage.getItem", MountKey);
+            if (string.IsNullOrEmpty(json)) return;
+            var saved = JsonSerializer.Deserialize<Dictionary<int, MountOffset>>(json);
+            if (saved is null) return;
+            foreach (var (angle, m) in saved) _estimator.Mounts[angle] = m;
+        }
+        catch { /* no storage or bad data: start unlevelled */ }
+    }
+
+    /// <summary>Takes the device's current attitude as level, for the current screen rotation.</summary>
+    public async Task LevelAsync()
+    {
+        if (Demo || _estimator.Level() is null) return;
+        Pitch = 0; Roll = 0;
+        await SaveLevelAsync();
+        Notify();
+    }
+
+    public async Task ResetLevelAsync()
+    {
+        _estimator.ResetLevel();
+        await SaveLevelAsync();
+        Notify();
+    }
+
+    async Task SaveLevelAsync()
+    {
+        try { await _js.InvokeVoidAsync("localStorage.setItem", MountKey, JsonSerializer.Serialize(_estimator.Mounts)); }
+        catch { /* storage unavailable (private mode): the offset still applies until reload */ }
     }
 
     // ---- callbacks from JS ---------------------------------------------------

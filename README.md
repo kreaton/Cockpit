@@ -21,6 +21,7 @@ It is a Blazor WebAssembly app (.NET 10) that runs entirely in the browser, with
 - **Attitude indicator**: a tall, rectangular artificial horizon like a glass-cockpit display, with pitch ladder and bank scale, from the DeviceOrientation API.
 - **Heading indicator** with magnetic heading and GPS track.
 - **Ground speed** and **altimeter** with vertical speed, from the Geolocation API.
+- **Set level**: mount the phone or tablet at whatever angle suits you, hold the aircraft level and tap **Set level** under the horizon. The offset is saved on the device for each screen orientation; **Reset** clears it.
 - **Digital clock** with local time, UTC and elapsed time since you started.
 - **Position** in degrees with accuracy, and a link to open it in Maps.
 - Aviation units (kt · ft · fpm) or metric (km/h · m · m/s) at the tap of a button.
@@ -33,7 +34,7 @@ Browsers only allow motion sensors and GPS on HTTPS, which GitHub Pages provides
 
 Open the link in Safari (or Chrome on Android), tap **Start sensors**, and allow Motion & Orientation and Location.
 Hold the phone upright like a windshield (back camera facing forward), in portrait or landscape.
-On iPhone, lay it flat for a second once so the compass can calibrate. "Add to Home Screen" gives a fullscreen app.
+If it sits leaning back in a holder, tap **Set level** while level. On iPhone, lay it flat for a second once so the compass can calibrate. "Add to Home Screen" gives a fullscreen app.
 
 ## Caveats
 

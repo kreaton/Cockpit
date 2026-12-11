@@ -28,6 +28,19 @@
                 <span>PITCH <b>@Signed(Hub.Pitch)°</b></span>
                 <span>ROLL <b>@Signed(Hub.Roll)°</b></span>
             </div>
+            @if (Hub.Started && !Hub.Demo)
+            {
+                <div class="level">
+                    <button class="btn @(Hub.Levelled ? "on" : "")" @onclick="Hub.LevelAsync"
+                            title="Hold the aircraft level, then tap to take the current attitude as level">
+                        @(Hub.Levelled ? "Re-level" : "Set level")
+                    </button>
+                    @if (Hub.Levelled)
+                    {
+                        <button class="btn" @onclick="Hub.ResetLevelAsync" title="Show the device's own attitude again">Reset</button>
+                    }
+                </div>
+            }
         </section>
 
         <section class="cell spd">
@@ -95,7 +108,8 @@
                     <p class="warn">No motion sensor API found in this browser.</p>
                 }
             }
-            <p class="hint">Hold the phone upright like a windshield (back camera facing forward), in portrait or landscape.</p>
+            <p class="hint">Hold the phone upright like a windshield (back camera facing forward), in portrait or landscape.
+                Mounted at an angle? Tap <b>Set level</b> under the horizon while the aircraft is level.</p>
         </div>
     </div>
 </div>
@@ -117,6 +131,7 @@
     {
         Hub.Changed += OnHubChanged;
         _env = await Hub.GetEnvAsync();
+        await Hub.LoadLevelAsync();
         // ?demo opens straight into demo mode (shareable link, README banner).
         if (new Uri(Nav.Uri).Query.Contains("demo", StringComparison.OrdinalIgnoreCase))
             Hub.StartDemo();

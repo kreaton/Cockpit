@@ -2,6 +2,9 @@ namespace Cockpit.Services;
 
 public readonly record struct Attitude(double Pitch, double Roll, double Heading, bool HeadingCalibrated);
 
+/// <summary>How the device is tilted in its mount when the aircraft is level (degrees).</summary>
+public readonly record struct MountOffset(double Pitch, double Roll);
+
 /// <summary>
 /// Converts W3C DeviceOrientation angles (alpha/beta/gamma) into aircraft-style
 /// pitch, roll and heading, for a phone held like an instrument panel
@@ -27,6 +30,40 @@ public sealed class AttitudeEstimator
 
     /// <summary>Smoothing factor per sample (0..1, higher = snappier).</summary>
     public double Smoothing { get; set; } = 0.35;
+
+    /// <summary>
+    /// Mount offsets per screen rotation (0/90/180/270), so a tablet leaning back in a holder
+    /// can show a level horizon. The forward axis is tilted back by the mount pitch (a true
+    /// rotation, so heading stays right too), then the mount roll is subtracted.
+    /// </summary>
+    public Dictionary<int, MountOffset> Mounts { get; } = new();
+
+    // Last raw (uncorrected) axes, for Level().
+    double _fZ = double.NaN, _upZ, _rtZ;
+    int _screenAngle;
+
+    /// <summary>Takes the current attitude as level for the current screen rotation.</summary>
+    public MountOffset? Level()
+    {
+        if (double.IsNaN(_fZ)) return null;
+        var p0 = Math.Asin(Math.Clamp(_fZ, -1, 1));
+        var upZ = _upZ * Math.Cos(p0) + _fZ * Math.Sin(p0);
+        var r0 = Math.Atan2(-_rtZ, upZ) / Deg;
+        var m = new MountOffset(p0 / Deg, r0);
+        Mounts[_screenAngle] = m;
+        _init = false; // jump straight to the new attitude instead of easing into it
+        return m;
+    }
+
+    /// <summary>Clears the mount offset for every screen rotation.</summary>
+    public void ResetLevel()
+    {
+        Mounts.Clear();
+        _init = false;
+    }
+
+    /// <summary>Whether a mount offset applies to the current screen rotation.</summary>
+    public bool IsLevelled => Mounts.ContainsKey(_screenAngle);
 
     public Attitude Update(double alphaDeg, double betaDeg, double gammaDeg,
                            double? compassHeading, bool absolute, int screenAngleDeg)
@@ -68,13 +105,26 @@ public sealed class AttitudeEstimator
         // Forward = back camera direction = -z
         double fX = -zX, fY = -zY, fZ = -zZ;
 
+        _fZ = fZ; _upZ = upZ; _rtZ = rtZ;
+        _screenAngle = ((screenAngleDeg % 360) + 360) % 360;
+
+        // Mount correction: rotate forward and up about the screen-right axis by the mount pitch.
+        var mount = Mounts.TryGetValue(_screenAngle, out var mo) ? mo : default;
+        if (mount.Pitch != 0)
+        {
+            double c = Math.Cos(mount.Pitch * Deg), sn = Math.Sin(mount.Pitch * Deg);
+            double nfX = fX * c - upX * sn, nfY = fY * c - upY * sn, nfZ = fZ * c - upZ * sn;
+            double nuX = upX * c + fX * sn, nuY = upY * c + fY * sn, nuZ = upZ * c + fZ * sn;
+            (fX, fY, fZ, upX, upY, upZ) = (nfX, nfY, nfZ, nuX, nuY, nuZ);
+        }
+
         var pitch = Math.Asin(Math.Clamp(fZ, -1, 1)) / Deg;
 
         // Roll about the forward axis; undefined when looking straight up/down.
         var rollY = upZ;
         var rollX = -rtZ;
         var rollMag = Math.Sqrt(rollX * rollX + rollY * rollY);
-        var roll = rollMag > 0.05 ? Math.Atan2(rollX, rollY) / Deg : _roll;
+        var roll = rollMag > 0.05 ? Fmt.Norm360(Math.Atan2(rollX, rollY) / Deg - mount.Roll) : _roll;
 
         // Heading: camera azimuth when upright, screen-top azimuth when lying flat.
         double heading;

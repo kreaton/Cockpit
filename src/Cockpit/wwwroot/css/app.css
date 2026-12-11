@@ -96,6 +96,7 @@ html, body {
 }
 
 .sub { display: flex; justify-content: space-around; font-size: 12px; color: var(--dim); padding-top: 4px; }
+.level { display: flex; justify-content: center; gap: 8px; padding-top: 6px; }
 .sub b { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
 
 /* ---------- location card ---------- */
