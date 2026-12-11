@@ -46,6 +46,10 @@
             </div>
         </section>
 
+        <section class="cell clk">
+            <DigitalClock Since="Hub.ActiveSince" />
+        </section>
+
         <section class="cell loc">
             <h2>Position</h2>
             @if (Hub.Latitude is double lat && Hub.Longitude is double lon)
@@ -54,7 +58,6 @@
                 <div class="coord">@Lon(lon)</div>
                 <div class="meta">
                     @if (Hub.AccuracyM is double a) { <span>±@I(a) m</span> }
-                    @if (Hub.FixTime is DateTimeOffset ft) { <span>@ft.UtcDateTime.ToString("HH:mm:ss") UTC</span> }
                 </div>
                 <a class="maplink" href="@MapUrl(lat, lon)" target="_blank" rel="noopener">Open in Maps</a>
             }
@@ -66,6 +69,7 @@
     </main>
 
     <footer class="footer">
+        <div class="toy-line">Toy only. Not for flight or navigation.</div>
         <div class="build">Made with love 💛 <a href="https://github.com/kreaton" target="_blank" rel="noopener" style="color:inherit">(c) 2026 Per Hejndorf, Kreaton</a> – @BuildInfo.Display · <a href="https://github.com/kreaton/Cockpit">GitHub</a> · <a href="https://www.buymeacoffee.com/phejndorf" target="_blank" rel="noopener" style="color:inherit;white-space:nowrap"><img src="bmc-logo.svg" alt="" style="height:1.1em;width:auto;vertical-align:-0.2em;margin-right:0.25em" />Buy me a coffee</a></div>
     </footer>
 
@@ -73,6 +77,11 @@
         <div class="card">
             <h1>Cockpit</h1>
             <p>Artificial horizon, compass, speed, altitude and position, driven by your phone's motion sensors and GPS.</p>
+            <div class="toy" role="note">
+                <b>⚠️ This is a toy.</b>
+                Phone sensors are not certified instruments and the readings can be wrong or late.
+                Never use Cockpit to fly, sail, drive or navigate.
+            </div>
             <button @ref="_startButton" class="start">Start sensors</button>
             <button class="btn" @onclick="ToggleDemo">Try demo mode</button>
             @if (_env is { } env)

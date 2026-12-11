@@ -66,30 +66,32 @@ html, body {
     display: grid; gap: 10px; padding: 0 10px 14px;
     grid-template-columns: 1fr 1fr;
     grid-template-areas:
-        "adi adi"
-        "spd alt"
+        "adi spd"
+        "adi alt"
+        "clk clk"
         "hdg loc";
 }
 .cell { background: var(--panel); border: 1px solid var(--edge); border-radius: 14px; padding: 8px; min-width: 0; }
-.cell.adi { grid-area: adi; }
+.cell.adi { grid-area: adi; display: flex; flex-direction: column; justify-content: center; }
 .cell.spd { grid-area: spd; }
 .cell.alt { grid-area: alt; }
 .cell.hdg { grid-area: hdg; }
+.cell.clk { grid-area: clk; display: flex; align-items: center; justify-content: center; }
 .cell.loc { grid-area: loc; display: flex; flex-direction: column; gap: 4px; }
 
-.cell.adi .instrument { max-width: min(100%, 62vh); margin: 0 auto; }
-
-/* landscape / wide: classic "six-pack" row */
+/* landscape / wide: speed, attitude, heading, altitude across, attitude running down beside clock and position */
 @media (orientation: landscape) and (min-width: 640px) {
     .panel {
-        grid-template-columns: 1fr 1.25fr 1fr 1fr;
+        grid-template-columns: 1fr 1.1fr 1fr 1fr;
         grid-template-areas:
             "spd adi hdg alt"
-            "loc loc loc loc";
+            "clk adi loc loc";
         align-items: start;
     }
-    .cell.adi .instrument { max-width: 100%; }
-    .cell.loc { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+    .cell.adi { align-self: stretch; }
+    .cell.adi .instrument { max-height: calc(100vh - 120px); }
+    .cell.clk { align-self: stretch; }
+    .cell.loc { align-self: stretch; flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: flex-start; gap: 4px 18px; }
     .cell.loc h2 { width: 100%; margin-bottom: 0; }
 }
 
@@ -108,6 +110,7 @@ html, body {
 
 .instrument { display: block; width: 100%; height: auto; aspect-ratio: 1; }
 .instrument.nodata { opacity: .45; }
+.instrument.adi-instrument { aspect-ratio: 2 / 3; }
 
 .bezel { fill: #05080b; stroke: #3a4756; stroke-width: 1.4; }
 .face { fill: #0e1319; }
@@ -119,6 +122,7 @@ html, body {
 .adi-label { fill: #fff; font-size: 7px; dominant-baseline: middle; font-weight: 600; }
 .adi-pointer { fill: #fff; }
 .adi-roll-tick { stroke: #fff; stroke-width: 1.4; }
+.adi-roll-arc { fill: none; stroke: #fff; stroke-width: 1.2; }
 .adi-aircraft path { fill: none; stroke: var(--accent); stroke-width: 3.4; stroke-linejoin: round; }
 .adi-aircraft circle { fill: var(--accent); }
 
@@ -140,6 +144,16 @@ html, body {
 .needle.short path { fill: var(--accent); }
 .hub { fill: #05080b; stroke: #aab6c4; stroke-width: 1.2; }
 
+/* ---------- clock ---------- */
+
+.clock { display: flex; flex-direction: column; gap: 4px; width: 100%; max-width: 360px; padding: 4px 6px; }
+.clock-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    background: #05080b; border: 1px solid #3a4756; border-radius: 6px; padding: 3px 10px; }
+.clock-label { font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--dim); }
+.clock-digits { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums;
+    font-size: 18px; font-weight: 700; color: #fff; letter-spacing: .04em; }
+.clock-row.main .clock-digits { font-size: 26px; color: var(--good); }
+
 /* ---------- start overlay ---------- */
 
 .overlay {
@@ -154,6 +168,9 @@ html, body {
 .card p { margin: 0; color: var(--dim); font-size: 14px; line-height: 1.45; }
 .card p.warn { color: #ffb4b4; }
 .card p.hint { font-size: 12px; }
+.toy { font-size: 13px; line-height: 1.45; text-align: left; color: #ffe2a8;
+    background: #2e2406; border: 1px solid #8a6a12; border-radius: 10px; padding: 10px 12px; }
+.toy b { color: var(--accent); }
 
 .start {
     font: inherit; font-size: 18px; font-weight: 700; color: #1a1200;
@@ -173,3 +190,4 @@ html, body {
 /* ---------- footer ---------- */
 .footer { padding: 6px 10px 12px; text-align: center; color: var(--dim); font-size: 11px; }
 .footer a { color: var(--dim); }
+.footer .toy-line { color: var(--accent); font-weight: 600; margin-bottom: 4px; }

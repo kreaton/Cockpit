@@ -23,10 +23,30 @@
 
     const SEND_INTERVAL_MS = 33; // ~30 Hz to .NET
 
-    function screenAngle() {
-        if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle;
-        if (typeof window.orientation === 'number') return (window.orientation + 360) % 360;
-        return 0;
+    // How far the screen content is rotated from the device's portrait frame (the frame
+    // DeviceOrientation uses): 0, 90 (device right edge up), 180 or 270.
+    // iOS keeps the legacy window.orientation, which is in that frame. screen.orientation
+    // is the fallback, but iPadOS can report it for the wrong frame (a 90° error turns the
+    // horizon sideways), so the OS value is only used when it matches the window's shape
+    // and the direction of gravity; otherwise gravity decides.
+    function screenAngle(beta, gamma) {
+        let a = null;
+        if (typeof window.orientation === 'number') a = (window.orientation + 360) % 360;
+        else if (screen.orientation && typeof screen.orientation.angle === 'number') a = screen.orientation.angle;
+
+        // Earth "up" in device coordinates: x = -cos(b)·sin(g) (right edge), y = sin(b) (top edge).
+        const b = (beta || 0) * Math.PI / 180, g = (gamma || 0) * Math.PI / 180;
+        const upX = -Math.cos(b) * Math.sin(g), upY = Math.sin(b);
+        const portrait = window.innerHeight >= window.innerWidth;
+
+        // The angle gravity points to for this window shape, when the phone is upright enough to tell.
+        let fromGravity = null;
+        if (portrait && Math.abs(upY) > 0.5) fromGravity = upY > 0 ? 0 : 180;
+        else if (!portrait && Math.abs(upX) > 0.5) fromGravity = upX > 0 ? 90 : 270;
+
+        if (a !== null && (a % 180 === 0) === portrait && (fromGravity === null || fromGravity === a)) return a;
+        if (fromGravity !== null) return fromGravity;
+        return portrait ? 0 : 90; // lying flat with no usable OS value
     }
 
     function env() {
@@ -68,7 +88,7 @@
                 gamma: e.gamma ?? 0,
                 compass: compass,
                 absolute: absolute || e.absolute === true,
-                screenAngle: screenAngle(),
+                screenAngle: screenAngle(e.beta, e.gamma),
             };
         };
     }

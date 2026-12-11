@@ -18,10 +18,11 @@ It is a Blazor WebAssembly app (.NET 10) that runs entirely in the browser, with
 
 ## What's in it
 
-- **Attitude indicator** (artificial horizon) with pitch ladder and bank scale, from the DeviceOrientation API.
+- **Attitude indicator**: a tall, rectangular artificial horizon like a glass-cockpit display, with pitch ladder and bank scale, from the DeviceOrientation API.
 - **Heading indicator** with magnetic heading and GPS track.
 - **Ground speed** and **altimeter** with vertical speed, from the Geolocation API.
-- **Position** in degrees with accuracy and fix time, and a link to open it in Maps.
+- **Digital clock** with local time, UTC and elapsed time since you started.
+- **Position** in degrees with accuracy, and a link to open it in Maps.
 - Aviation units (kt · ft · fpm) or metric (km/h · m · m/s) at the tap of a button.
 - **Demo mode** that flies a simulated flight, for desktops or a quick look. Add `?demo` to the URL to start in it.
 - Keeps the screen awake while running, and works fullscreen from the home screen.
@@ -46,7 +47,7 @@ On iPhone, lay it flat for a second once so the compass can calibrate. "Add to H
 Cockpit.slnx
 src/Cockpit/
   App.razor                    The instrument panel, start overlay and footer
-  Components/                  SVG instruments (attitude, speed, altitude, heading)
+  Components/                  SVG instruments (attitude, speed, altitude, heading) and the digital clock
   Services/
     AttitudeEstimator.cs       alpha/beta/gamma -> pitch, roll, heading (rotation matrix, no gimbal jumps)
     SensorHub.cs               State, JS callbacks, derived speed/track/vertical speed, demo mode

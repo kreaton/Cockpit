@@ -1,0 +1,48 @@
+@implements IDisposable
+
+@* Digital cockpit clock: local time, UTC and elapsed time since the sensors (or demo) started. *@
+<div class="clock" role="timer" aria-label="Clock">
+    <div class="clock-row main">
+        <span class="clock-label">LOCAL</span>
+        <span class="clock-digits">@_now.ToString("HH:mm:ss")</span>
+    </div>
+    <div class="clock-row">
+        <span class="clock-label">UTC</span>
+        <span class="clock-digits">@_now.ToUniversalTime().ToString("HH:mm:ss")</span>
+    </div>
+    <div class="clock-row">
+        <span class="clock-label">ET</span>
+        <span class="clock-digits">@Elapsed</span>
+    </div>
+</div>
+
+@code {
+    /// <summary>When the elapsed timer started; null shows "--:--:--".</summary>
+    [Parameter] public DateTimeOffset? Since { get; set; }
+
+    DateTimeOffset _now = DateTimeOffset.Now;
+    Timer? _timer;
+
+    string Elapsed
+    {
+        get
+        {
+            if (Since is not { } since) return "--:--:--";
+            var t = _now - since;
+            if (t < TimeSpan.Zero) t = TimeSpan.Zero;
+            return $"{(int)t.TotalHours:00}:{t.Minutes:00}:{t.Seconds:00}";
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        // Tick just after each whole second so the display changes in step with real time.
+        _timer = new Timer(_ =>
+        {
+            _now = DateTimeOffset.Now;
+            _ = InvokeAsync(StateHasChanged);
+        }, null, 1000 - DateTimeOffset.Now.Millisecond + 5, 1000);
+    }
+
+    public void Dispose() => _timer?.Dispose();
+}

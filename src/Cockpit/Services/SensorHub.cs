@@ -32,6 +32,9 @@ public sealed class SensorHub : IDisposable
     public bool Started { get; private set; }
     public bool Demo { get; private set; }
     public bool Active => Started || Demo;
+
+    /// <summary>When the sensors or the demo started (the clock's elapsed time); null when idle.</summary>
+    public DateTimeOffset? ActiveSince { get; private set; }
     public string? Message { get; private set; }
 
     public string MotionState { get; private set; } = "idle";  // idle | granted | denied | unsupported
@@ -74,6 +77,7 @@ public sealed class SensorHub : IDisposable
     public void OnStarted()
     {
         Started = true;
+        ActiveSince ??= DateTimeOffset.Now;
         Message = null;
         Notify();
     }
@@ -179,6 +183,7 @@ public sealed class SensorHub : IDisposable
         if (Demo) return;
         Demo = true;
         _demoStart = DateTime.UtcNow;
+        ActiveSince ??= DateTimeOffset.Now;
         _demoLat = 55.6180; _demoLon = 12.6560;
         _altHistory.Clear();
         HasAttitude = true;
@@ -194,7 +199,7 @@ public sealed class SensorHub : IDisposable
         Demo = false;
         _demoTimer?.Dispose();
         _demoTimer = null;
-        if (!Started) { HasAttitude = false; HasFix = false; Latitude = Longitude = AltitudeM = SpeedMps = TrackDeg = VerticalSpeedMps = null; }
+        if (!Started) { ActiveSince = null; HasAttitude = false; HasFix = false; Latitude = Longitude = AltitudeM = SpeedMps = TrackDeg = VerticalSpeedMps = null; }
         Notify();
     }
 
