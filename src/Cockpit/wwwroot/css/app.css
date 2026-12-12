@@ -62,42 +62,40 @@ html, body {
 }
 .banner.info { background: #1d2a3a; border-color: #3b5f8a; color: #cfe3ff; }
 
+/* Portrait: horizon with speed and altitude below it on the left; compass, clock and
+   position on the right, the compass level with the top of the horizon. */
 .panel {
     display: grid; gap: 10px; padding: 0 10px 14px;
     grid-template-columns: 1fr 1fr;
-    /* The compass sits straight under the horizon (the "basic T"): the two most important
-       instruments stay together, with the clock and position beside the compass. */
     grid-template-areas:
-        "adi spd"
-        "adi alt"
-        "hdg clk"
-        "hdg loc";
+        "adi nav"
+        "gau nav";
+    align-items: start;
 }
+.stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.stack.gau { grid-area: gau; }
+.stack.nav { grid-area: nav; align-self: stretch; }
 .cell { background: var(--panel); border: 1px solid var(--edge); border-radius: 14px; padding: 8px; min-width: 0; }
-.cell.adi { grid-area: adi; display: flex; flex-direction: column; justify-content: flex-end; } /* hug the compass below */
-.cell.spd { grid-area: spd; }
-.cell.alt { grid-area: alt; }
-.cell.hdg { grid-area: hdg; }
-.cell.clk { grid-area: clk; display: flex; align-items: center; justify-content: center; container-type: inline-size; }
-.cell.loc { grid-area: loc; display: flex; flex-direction: column; gap: 4px; }
+.cell.adi { grid-area: adi; display: flex; flex-direction: column; justify-content: center; }
+.cell.clk { display: flex; align-items: center; justify-content: center; container-type: inline-size; }
+.cell.loc { display: flex; flex-direction: column; gap: 4px; flex: 1; }
 
-/* landscape / wide: speed, attitude, heading, altitude across. The compass spans both rows
-   beside the horizon and is centred on it; the horizon column is sized from the height that
-   is actually available, so it never letterboxes and leaves a gap before the compass. */
+/* Landscape: the same, with speed and altitude moved into their own column left of the
+   horizon. Every column is sized from the available height, so the whole panel fits on
+   screen without letterboxing and stays centred on wide screens. */
 @media (orientation: landscape) and (min-width: 640px) {
     .panel {
-        grid-template-columns: 1fr minmax(0, min(calc((100vh - 120px) * 2 / 3 + 18px), 28vw)) minmax(0, 1.1fr) 1fr;
-        grid-template-areas:
-            "spd adi hdg alt"
-            "clk adi hdg loc";
-        align-items: start;
+        --h: calc(100vh - 120px);   /* height left for the horizon instrument */
+        grid-template-columns:
+            minmax(0, min(calc((var(--h) + 40px) / 2), 28vw))
+            minmax(0, min(calc(var(--h) * 2 / 3 + 18px), 30vw))
+            minmax(0, min(calc((var(--h) + 40px) / 2 + 30px), 32vw));
+        grid-template-areas: "gau adi nav";
+        justify-content: center;
     }
-    .cell.adi { align-self: stretch; justify-content: center; }
-    .cell.adi .instrument { max-height: calc(100vh - 120px); }
-    .cell.hdg { align-self: center; }
-    .cell.hdg .instrument { max-height: calc(100vh - 150px); }
-    .cell.clk { align-self: stretch; }
-    .cell.loc { align-self: stretch; }
+    .cell.adi { justify-content: flex-start; }
+    .cell.adi .instrument { max-height: var(--h); }
+    .stack.nav { align-self: start; }
 }
 
 .sub { display: flex; justify-content: space-around; font-size: 12px; color: var(--dim); padding-top: 4px; }

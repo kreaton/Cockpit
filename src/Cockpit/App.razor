@@ -43,42 +43,46 @@
             }
         </section>
 
-        <section class="cell spd">
-            <SpeedIndicator Value="SpeedDisplay" Unit="@Units.SpeedUnit(_units)" />
-        </section>
+        <div class="stack gau">
+            <section class="cell spd">
+                <SpeedIndicator Value="SpeedDisplay" Unit="@Units.SpeedUnit(_units)" />
+            </section>
 
-        <section class="cell alt">
-            <AltitudeIndicator Value="AltitudeDisplay" Unit="@Units.AltitudeUnit(_units)" VsText="@VsText" />
-        </section>
+            <section class="cell alt">
+                <AltitudeIndicator Value="AltitudeDisplay" Unit="@Units.AltitudeUnit(_units)" VsText="@VsText" />
+            </section>
+        </div>
 
-        <section class="cell hdg">
-            <HeadingIndicator Heading="Hub.Heading" Track="Hub.TrackDeg" HasData="Hub.HasAttitude"
-                              Calibrated="Hub.HeadingCalibrated" />
-            <div class="sub">
-                <span>TRK <b>@(Hub.TrackDeg is double t ? I(t, "000") + "°" : "---")</b></span>
-            </div>
-        </section>
-
-        <section class="cell clk">
-            <DigitalClock Since="Hub.ActiveSince" />
-        </section>
-
-        <section class="cell loc">
-            <h2>Position</h2>
-            @if (Hub.Latitude is double lat && Hub.Longitude is double lon)
-            {
-                <div class="coord">@Lat(lat)</div>
-                <div class="coord">@Lon(lon)</div>
-                <div class="meta">
-                    @if (Hub.AccuracyM is double a) { <span>±@I(a) m</span> }
+        <div class="stack nav">
+            <section class="cell hdg">
+                <HeadingIndicator Heading="Hub.Heading" Track="Hub.TrackDeg" HasData="Hub.HasAttitude"
+                                  Calibrated="Hub.HeadingCalibrated" />
+                <div class="sub">
+                    <span>TRK <b>@(Hub.TrackDeg is double t ? I(t, "000") + "°" : "---")</b></span>
                 </div>
-                <a class="maplink" href="@MapUrl(lat, lon)" target="_blank" rel="noopener">Open in Maps</a>
-            }
-            else
-            {
-                <div class="coord dim">waiting for GPS fix…</div>
-            }
-        </section>
+            </section>
+
+            <section class="cell clk">
+                <DigitalClock Since="Hub.ActiveSince" />
+            </section>
+
+            <section class="cell loc">
+                <h2>Position</h2>
+                @if (Hub.Latitude is double lat && Hub.Longitude is double lon)
+                {
+                    <div class="coord">@Lat(lat)</div>
+                    <div class="coord">@Lon(lon)</div>
+                    <div class="meta">
+                        @if (Hub.AccuracyM is double a) { <span>±@I(a) m</span> }
+                    </div>
+                    <a class="maplink" href="@MapUrl(lat, lon)" target="_blank" rel="noopener">Open in Maps</a>
+                }
+                else
+                {
+                    <div class="coord dim">waiting for GPS fix…</div>
+                }
+            </section>
+        </div>
     </main>
 
     <footer class="footer">
